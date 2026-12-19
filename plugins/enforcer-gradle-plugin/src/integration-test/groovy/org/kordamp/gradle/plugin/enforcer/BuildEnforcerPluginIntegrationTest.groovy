@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * Copyright 2020-2025 The author and/or original authors.
+ * Copyright 2020-2026 The author and/or original authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,28 +19,28 @@ package org.kordamp.gradle.plugin.enforcer
 
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import spock.lang.Specification
+import spock.lang.TempDir
+import spock.lang.Unroll
 
 import static org.gradle.testkit.runner.TaskOutcome.UP_TO_DATE
 
 class BuildEnforcerPluginIntegrationTest extends Specification {
-    @Rule
-    TemporaryFolder testProjectDir = new TemporaryFolder()
+    @TempDir
+    File testProjectDir
 
     File buildFile
     File settingsFile
 
     def setup() {
-        buildFile = testProjectDir.newFile('build.gradle')
+        buildFile = new File(testProjectDir, 'build.gradle')
         buildFile << """
             plugins {
                 id 'base'
             }
         """
 
-        settingsFile = testProjectDir.newFile('settings.gradle')
+        settingsFile = new File(testProjectDir, 'settings.gradle')
         settingsFile << """
             buildscript {
                 repositories {
@@ -58,11 +58,13 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
                     classpath "kr.motd.maven:os-maven-plugin:${System.getProperty('osMavenPluginVersion')}"
                 }
             }
+            println "GRADLE_VERSION=\${gradle.gradleVersion}"
             apply plugin: 'org.kordamp.gradle.enforcer'
         """
     }
 
-    def "Can disable all enforcer rules"() {
+    @Unroll
+    def "Can disable all enforcer rules with Gradle #gradleVersion.version"() {
         given:
         settingsFile << """
             enforce {
@@ -76,16 +78,22 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
 
         when:
         BuildResult result = GradleRunner.create()
-            .withProjectDir(testProjectDir.root)
+            .withGradleVersion(gradleVersion.version)
+            .withProjectDir(testProjectDir)
             .withArguments('clean')
             .withPluginClasspath()
             .build()
 
         then:
+        result.output.contains("GRADLE_VERSION=${gradleVersion.version}")
         result.task(':clean').outcome == UP_TO_DATE
+
+        where:
+        gradleVersion << SupportedGradleVersion.values()
     }
 
-    def "Can disable a single enforcer rule"() {
+    @Unroll
+    def "Can disable a single enforcer rule with Gradle #gradleVersion.version"() {
         given:
         settingsFile << """
             enforce {
@@ -97,16 +105,22 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
 
         when:
         BuildResult result = GradleRunner.create()
-            .withProjectDir(testProjectDir.root)
+            .withGradleVersion(gradleVersion.version)
+            .withProjectDir(testProjectDir)
             .withArguments('clean')
             .withPluginClasspath()
             .build()
 
         then:
+        result.output.contains("GRADLE_VERSION=${gradleVersion.version}")
         result.task(':clean').outcome == UP_TO_DATE
+
+        where:
+        gradleVersion << SupportedGradleVersion.values()
     }
 
-    def "Can fail a build"() {
+    @Unroll
+    def "Can fail a build with Gradle #gradleVersion.version"() {
         given:
         settingsFile << """
             enforce {
@@ -116,17 +130,23 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
 
         when:
         BuildResult result = GradleRunner.create()
-            .withProjectDir(testProjectDir.root)
+            .withGradleVersion(gradleVersion.version)
+            .withProjectDir(testProjectDir)
             .withArguments('clean')
             .withPluginClasspath()
             .buildAndFail()
 
         then:
+        result.output.contains("GRADLE_VERSION=${gradleVersion.version}")
         result.output.contains("[BEFORE_BUILD] An Enforcer rule has failed")
         result.output.contains("Enforcer rule 'enforcer.rules.AlwaysFail' was triggered.")
+
+        where:
+        gradleVersion << SupportedGradleVersion.values()
     }
 
-    def "Can fail a build fast"() {
+    @Unroll
+    def "Can fail a build fast with Gradle #gradleVersion.version"() {
         given:
         settingsFile << """
             enforce {
@@ -138,17 +158,23 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
 
         when:
         BuildResult result = GradleRunner.create()
-            .withProjectDir(testProjectDir.root)
+            .withGradleVersion(gradleVersion.version)
+            .withProjectDir(testProjectDir)
             .withArguments('clean')
             .withPluginClasspath()
             .buildAndFail()
 
         then:
+        result.output.contains("GRADLE_VERSION=${gradleVersion.version}")
         result.output.contains("[BEFORE_BUILD] An Enforcer rule has failed")
         result.output.contains("Enforcer rule 'enforcer.rules.AlwaysFail' was triggered.")
+
+        where:
+        gradleVersion << SupportedGradleVersion.values()
     }
 
-    def "Can fail multiple rules in the same phase"() {
+    @Unroll
+    def "Can fail multiple rules in the same phase with Gradle #gradleVersion.version"() {
         given:
         settingsFile << """
             enforce {
@@ -160,18 +186,24 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
 
         when:
         BuildResult result = GradleRunner.create()
-            .withProjectDir(testProjectDir.root)
+            .withGradleVersion(gradleVersion.version)
+            .withProjectDir(testProjectDir)
             .withArguments('clean')
             .withPluginClasspath()
             .buildAndFail()
 
         then:
+        result.output.contains("GRADLE_VERSION=${gradleVersion.version}")
         result.output.contains('[BEFORE_BUILD] 2 Enforcer rules have failed')
         result.output.contains("Enforcer rule 'enforcer.rules.AlwaysFail' was triggered.")
         result.output.contains("Enforcer rule 'org.kordamp.gradle.plugin.enforcer.Fail' was triggered.")
+
+        where:
+        gradleVersion << SupportedGradleVersion.values()
     }
 
-    def "Verify rule phase configuration"() {
+    @Unroll
+    def "Verify rule phase configuration with Gradle #gradleVersion.version"() {
         given:
         settingsFile << """
             enforce {
@@ -183,13 +215,18 @@ class BuildEnforcerPluginIntegrationTest extends Specification {
 
         when:
         BuildResult result = GradleRunner.create()
-            .withProjectDir(testProjectDir.root)
+            .withGradleVersion(gradleVersion.version)
+            .withProjectDir(testProjectDir)
             .withArguments('clean')
             .withPluginClasspath()
             .buildAndFail()
 
         then:
+        result.output.contains("GRADLE_VERSION=${gradleVersion.version}")
         result.output.contains("[BEFORE_BUILD] An Enforcer rule has failed")
         result.output.contains("Enforcer rule 'enforcer.rules.BanDuplicateClasses' was triggered.")
+
+        where:
+        gradleVersion << SupportedGradleVersion.values()
     }
 }

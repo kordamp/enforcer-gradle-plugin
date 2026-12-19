@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * Copyright 2020-2025 The author and/or original authors.
+ * Copyright 2020-2026 The author and/or original authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,17 +25,19 @@ dependencies {
     compileOnly "org.kordamp.gradle:base-gradle-plugin:$kordampPluginVersion"
 
     testImplementation(localGroovy())
-    testImplementation('org.spockframework:spock-core:2.3-groovy-3.0')
+    testImplementation('org.spockframework:spock-core:2.5-groovy-3.0')
     testImplementation('junit:junit:4.13.2')
     testImplementation project(':enforcer-rules')
     testImplementation "org.kordamp.gradle:base-gradle-plugin:$kordampPluginVersion"
 }
 
+def projectVersion = project.version.toString()
+
 processResources {
-    inputs.property('version', project.version)
+    inputs.property('version', projectVersion)
     filesMatching(['**/*.properties']) {
         expand(
-            'version': project.version,
+            'version': projectVersion,
             'id': 'enforcer',
             'name': 'Kordamp Enforcer Gradle plugin'
         )
@@ -66,6 +68,7 @@ task integrationTestJar(type: Jar) {
 }
 
 integrationTest {
+    useJUnitPlatform()
     dependsOn(project(':enforcer-api').jar, project(':enforcer-rules').jar, jar, integrationTestJar)
     systemProperty 'project.version', project.version
     systemProperty 'commonsLang3Version', project.commonsLang3Version

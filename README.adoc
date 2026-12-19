@@ -37,4 +37,8 @@ and usage.
 == Requirements
 
  * Java 11
- * Gradle 8+
+
+== Gradle compatibility
+
+The plugin is compatible with Gradle 8 and Gradle 9.
+The integration tests run against Gradle 8.7 and Gradle 9.9.4.
